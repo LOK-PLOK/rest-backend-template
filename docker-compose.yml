@@ -1,0 +1,50 @@
+services:
+  # PostgreSQL database service
+  db:
+    image: postgres:16 
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: myuser 
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: mydatabase
+    volumes:
+      # Persist database data to a named volume on the host
+      db-data:/var/lib/postgresql/data
+    ports:
+      # Map the container's port 5432 to the host machine's port 5432
+      - "5432:5432"
+    networks:
+      - app-network
+
+  # Backend application service (replace with your specific backend configuration)
+  backend:
+    # Use 'build' if you have a Dockerfile, or 'image' if you have a pre-built image
+    build:
+      context: ./backend # Assumes your backend code is in a 'backend' directory
+      dockerfile: Dockerfile
+    container_name: my_backend_app
+    restart: always
+    ports:
+      # Map the container's application port (e.g., 8000) to the host machine
+      - "8000:8000"
+    environment:
+      DATABASE_HOST: db 
+      DATABASE_NAME: mydatabase
+      DATABASE_USER: myuser
+      DATABASE_PASSWORD: mysecretpassword
+    depends_on:
+      # Ensure the 'db' service starts first
+      db:
+        condition: service_healthy # Wait until the database is healthy and ready
+    networks:
+      - app-network
+
+# Define named volumes for data persistence
+volumes:
+  db-data:
+
+# Define a custom network for inter-container communication
+networks:
+  app-network:
+    driver: bridge
